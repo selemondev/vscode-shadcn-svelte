@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-06-08T13:39:34.281Z",
-  "upstreamCommit": "496daed3bf449c63d48566c0f47f47e8bdbd5100",
+  "generatedAt": "2026-12-01T01:33:17.228Z",
+  "upstreamCommit": "7da90a37d6d55912dac175b6eac988e6830f0136",
   "upstreamRepository": "https://github.com/huntabyte/shadcn-svelte",
   "components": {
     "accordion": {
@@ -29,10 +29,14 @@
       ],
       "usage": [
         "<Alert.Root>",
+        "  <InfoIcon />",
         "  <Alert.Title>Heads up!</Alert.Title>",
         "  <Alert.Description>",
-        "    You can add components to your app using the cli.",
+        "    You can add components and dependencies to your app using the cli.",
         "  </Alert.Description>",
+        "  <Alert.Action>",
+        "    <Button variant=\"outline\">Enable</Button>",
+        "  </Alert.Action>",
         "</Alert.Root>"
       ],
       "source": "docs-usage",
@@ -42,17 +46,21 @@
     "alert-dialog": {
       "description": "https://shadcn-svelte.com/docs/components/alert-dialog",
       "import": [
-        "import * as AlertDialog from \"$lib/components/ui/alert-dialog/index.js\";"
+        "import * as AlertDialog from \"$lib/components/ui/alert-dialog/index.js\";",
+        "",
+        "import { buttonVariants } from \"$lib/components/ui/button/index.js\";"
       ],
       "usage": [
         "<AlertDialog.Root>",
-        "  <AlertDialog.Trigger>Open</AlertDialog.Trigger>",
+        "  <AlertDialog.Trigger class={buttonVariants({ variant: \"outline\" })}>",
+        "    Show Dialog",
+        "  </AlertDialog.Trigger>",
         "  <AlertDialog.Content>",
         "    <AlertDialog.Header>",
         "      <AlertDialog.Title>Are you absolutely sure?</AlertDialog.Title>",
         "      <AlertDialog.Description>",
         "        This action cannot be undone. This will permanently delete your account",
-        "        and remove your data from our servers.",
+        "        from our servers.",
         "      </AlertDialog.Description>",
         "    </AlertDialog.Header>",
         "    <AlertDialog.Footer>",
@@ -72,14 +80,37 @@
         "import { AspectRatio } from \"$lib/components/ui/aspect-ratio/index.js\";"
       ],
       "usage": [
-        "<div class=\"w-[450px]\">",
-        "  <AspectRatio ratio={16 / 9} class=\"bg-muted\">",
-        "    <img src=\"...\" alt=\"...\" class=\"rounded-md object-cover\" />",
-        "  </AspectRatio>",
-        "</div>"
+        "<AspectRatio ratio={16 / 9}>",
+        "  <img src=\"...\" alt=\"Image\" class=\"rounded-md object-cover\" />",
+        "</AspectRatio>"
       ],
       "source": "docs-usage",
       "docPath": "docs/content/components/aspect-ratio.md",
+      "examplePath": null
+    },
+    "attachment": {
+      "description": "https://shadcn-svelte.com/docs/components/attachment",
+      "import": [
+        "import * as Attachment from \"$lib/components/ui/attachment/index.js\";"
+      ],
+      "usage": [
+        "<Attachment.Root>",
+        "  <Attachment.Media>",
+        "    <FileTextIcon />",
+        "  </Attachment.Media>",
+        "  <Attachment.Content>",
+        "    <Attachment.Title>sales-dashboard.pdf</Attachment.Title>",
+        "    <Attachment.Description>PDF · 2.4 MB</Attachment.Description>",
+        "  </Attachment.Content>",
+        "  <Attachment.Actions>",
+        "    <Attachment.Action aria-label=\"Remove sales-dashboard.pdf\">",
+        "      <XIcon />",
+        "    </Attachment.Action>",
+        "  </Attachment.Actions>",
+        "</Attachment.Root>"
+      ],
+      "source": "docs-usage",
+      "docPath": "docs/content/components/attachment.md",
       "examplePath": null
     },
     "avatar": {
@@ -103,7 +134,7 @@
         "import { Badge } from \"$lib/components/ui/badge/index.js\";"
       ],
       "usage": [
-        "<Badge variant=\"outline\">Badge</Badge>"
+        "<Badge variant=\"default | outline | secondary | destructive\">Badge</Badge>"
       ],
       "source": "docs-usage",
       "docPath": "docs/content/components/badge.md",
@@ -133,6 +164,25 @@
       ],
       "source": "docs-usage",
       "docPath": "docs/content/components/breadcrumb.md",
+      "examplePath": null
+    },
+    "bubble": {
+      "description": "https://shadcn-svelte.com/docs/components/bubble",
+      "import": [
+        "import * as Bubble from \"$lib/components/ui/bubble/index.js\";"
+      ],
+      "usage": [
+        "<Bubble.Root>",
+        "  <Bubble.Content>",
+        "    I checked the registry output and removed the stale route.",
+        "  </Bubble.Content>",
+        "  <Bubble.Reactions>",
+        "    <span>👍</span>",
+        "  </Bubble.Reactions>",
+        "</Bubble.Root>"
+      ],
+      "source": "docs-usage",
+      "docPath": "docs/content/components/bubble.md",
       "examplePath": null
     },
     "button": {
@@ -184,6 +234,7 @@
         "  <Card.Header>",
         "    <Card.Title>Card Title</Card.Title>",
         "    <Card.Description>Card Description</Card.Description>",
+        "    <Card.Action>Card Action</Card.Action>",
         "  </Card.Header>",
         "  <Card.Content>",
         "    <p>Card Content</p>",
@@ -227,6 +278,26 @@
       ],
       "source": "docs-usage",
       "docPath": "docs/content/components/checkbox.md",
+      "examplePath": null
+    },
+    "code-block": {
+      "description": "https://shadcn-svelte.com/docs/components/code-block",
+      "import": [
+        "import * as CodeBlock from \"$lib/components/ui/code-block/index.js\";"
+      ],
+      "usage": [
+        "<CodeBlock.Root>",
+        "  <CodeBlock.Header>",
+        "    <CodeBlock.Title>Terminal</CodeBlock.Title>",
+        "    <CodeBlock.Actions>",
+        "      <CodeBlock.CopyButton value={output} />",
+        "    </CodeBlock.Actions>",
+        "  </CodeBlock.Header>",
+        "  <CodeBlock.Content code={output} />",
+        "</CodeBlock.Root>"
+      ],
+      "source": "docs-usage",
+      "docPath": "docs/content/components/code-block.md",
       "examplePath": null
     },
     "collapsible": {
@@ -282,7 +353,7 @@
       ],
       "usage": [
         "<ContextMenu.Root>",
-        "  <ContextMenu.Trigger>Right click</ContextMenu.Trigger>",
+        "  <ContextMenu.Trigger>Right click here</ContextMenu.Trigger>",
         "  <ContextMenu.Content>",
         "    <ContextMenu.Item>Profile</ContextMenu.Item>",
         "    <ContextMenu.Item>Billing</ContextMenu.Item>",
@@ -305,7 +376,7 @@
         "  <Dialog.Trigger>Open</Dialog.Trigger>",
         "  <Dialog.Content>",
         "    <Dialog.Header>",
-        "      <Dialog.Title>Are you sure absolutely sure?</Dialog.Title>",
+        "      <Dialog.Title>Are you absolutely sure?</Dialog.Title>",
         "      <Dialog.Description>",
         "        This action cannot be undone. This will permanently delete your account",
         "        and remove your data from our servers.",
@@ -328,7 +399,7 @@
         "  <Drawer.Trigger>Open</Drawer.Trigger>",
         "  <Drawer.Content>",
         "    <Drawer.Header>",
-        "      <Drawer.Title>Are you sure absolutely sure?</Drawer.Title>",
+        "      <Drawer.Title>Are you absolutely sure?</Drawer.Title>",
         "      <Drawer.Description>This action cannot be undone.</Drawer.Description>",
         "    </Drawer.Header>",
         "    <Drawer.Footer>",
@@ -353,9 +424,11 @@
         "  <DropdownMenu.Content>",
         "    <DropdownMenu.Group>",
         "      <DropdownMenu.Label>My Account</DropdownMenu.Label>",
-        "      <DropdownMenu.Separator />",
         "      <DropdownMenu.Item>Profile</DropdownMenu.Item>",
         "      <DropdownMenu.Item>Billing</DropdownMenu.Item>",
+        "    </DropdownMenu.Group>",
+        "    <DropdownMenu.Separator />",
+        "    <DropdownMenu.Group>",
         "      <DropdownMenu.Item>Team</DropdownMenu.Item>",
         "      <DropdownMenu.Item>Subscription</DropdownMenu.Item>",
         "    </DropdownMenu.Group>",
@@ -546,6 +619,23 @@
       "docPath": "docs/content/components/label.md",
       "examplePath": null
     },
+    "marker": {
+      "description": "https://shadcn-svelte.com/docs/components/marker",
+      "import": [
+        "import * as Marker from \"$lib/components/ui/marker/index.js\";"
+      ],
+      "usage": [
+        "<Marker.Root>",
+        "  <Marker.Icon>",
+        "    <CheckIcon />",
+        "  </Marker.Icon>",
+        "  <Marker.Content>Explored 4 files</Marker.Content>",
+        "</Marker.Root>"
+      ],
+      "source": "docs-usage",
+      "docPath": "docs/content/components/marker.md",
+      "examplePath": null
+    },
     "menubar": {
       "description": "https://shadcn-svelte.com/docs/components/menubar",
       "import": [
@@ -571,6 +661,64 @@
       ],
       "source": "docs-usage",
       "docPath": "docs/content/components/menubar.md",
+      "examplePath": null
+    },
+    "message": {
+      "description": "https://shadcn-svelte.com/docs/components/message",
+      "import": [
+        "import * as Avatar from \"$lib/components/ui/avatar/index.js\";",
+        "",
+        "import * as Bubble from \"$lib/components/ui/bubble/index.js\";",
+        "",
+        "import * as Message from \"$lib/components/ui/message/index.js\";"
+      ],
+      "usage": [
+        "<Message.Root>",
+        "  <Message.Avatar>",
+        "    <Avatar.Root>",
+        "      <Avatar.Image src=\"https://github.com/shadcn.png\" alt=\"@shadcn\" />",
+        "      <Avatar.Fallback>CN</Avatar.Fallback>",
+        "    </Avatar.Root>",
+        "  </Message.Avatar>",
+        "  <Message.Content>",
+        "    <Bubble.Root>",
+        "      <Bubble.Content>How can I help you today?</Bubble.Content>",
+        "    </Bubble.Root>",
+        "  </Message.Content>",
+        "</Message.Root>"
+      ],
+      "source": "docs-usage",
+      "docPath": "docs/content/components/message.md",
+      "examplePath": null
+    },
+    "message-scroller": {
+      "description": "https://shadcn-svelte.com/docs/components/message-scroller",
+      "import": [
+        "import * as Message from \"$lib/components/ui/message/index.js\";",
+        "",
+        "import * as MessageScroller from \"$lib/components/ui/message-scroller/index.js\";"
+      ],
+      "usage": [
+        "<MessageScroller.Provider>",
+        "  <MessageScroller.Root>",
+        "    <MessageScroller.Viewport>",
+        "      <MessageScroller.Content>",
+        "        {#each messages as message (message.id)}",
+        "          <MessageScroller.Item",
+        "            messageId={message.id}",
+        "            scrollAnchor={message.role === \"user\"}",
+        "          >",
+        "            <Message.Root />",
+        "          </MessageScroller.Item>",
+        "        {/each}",
+        "      </MessageScroller.Content>",
+        "    </MessageScroller.Viewport>",
+        "    <MessageScroller.Button />",
+        "  </MessageScroller.Root>",
+        "</MessageScroller.Provider>"
+      ],
+      "source": "docs-usage",
+      "docPath": "docs/content/components/message-scroller.md",
       "examplePath": null
     },
     "native-select": {
@@ -676,6 +824,51 @@
       "docPath": "docs/content/components/progress.md",
       "examplePath": null
     },
+    "questionnaire": {
+      "description": "https://shadcn-svelte.com/docs/components/questionnaire",
+      "import": [
+        "import * as Questionnaire from \"$lib/components/ui/questionnaire/index.js\";"
+      ],
+      "usage": [
+        "<Questionnaire.Root {items} onSubmit={handleSubmit}>",
+        "  <Questionnaire.Progress />",
+        "  {#each items as question (question.name)}",
+        "    <Questionnaire.Item name={question.name} required={question.required}>",
+        "      <Questionnaire.Title>{question.prompt}</Questionnaire.Title>",
+        "      <Questionnaire.Description",
+        "        >{question.description}</Questionnaire.Description",
+        "      >",
+        "      <Questionnaire.Choices>",
+        "        {#each question.choices as choice (choice.value)}",
+        "          <Questionnaire.Choice value={choice.value}>",
+        "            <span class=\"font-medium\">{choice.label}</span>",
+        "            {#if \"description\" in choice}",
+        "              <span class=\"text-muted-foreground\">{choice.description}</span>",
+        "            {/if}",
+        "          </Questionnaire.Choice>",
+        "        {/each}",
+        "        {#if \"input\" in question}",
+        "          <Questionnaire.Input",
+        "            aria-label={question.input.label}",
+        "            placeholder={question.input.placeholder}",
+        "          />",
+        "        {/if}",
+        "      </Questionnaire.Choices>",
+        "      <Questionnaire.Error />",
+        "    </Questionnaire.Item>",
+        "  {/each}",
+        "  <Questionnaire.Actions>",
+        "    <Questionnaire.Previous />",
+        "    <Questionnaire.Skip />",
+        "    <Questionnaire.Next />",
+        "    <Questionnaire.Submit />",
+        "  </Questionnaire.Actions>",
+        "</Questionnaire.Root>"
+      ],
+      "source": "docs-usage",
+      "docPath": "docs/content/components/questionnaire.md",
+      "examplePath": null
+    },
     "radio-group": {
       "description": "https://shadcn-svelte.com/docs/components/radio-group",
       "import": [
@@ -685,11 +878,11 @@
       ],
       "usage": [
         "<RadioGroup.Root value=\"option-one\">",
-        "  <div class=\"flex items-center space-x-2\">",
+        "  <div class=\"flex items-center gap-3\">",
         "    <RadioGroup.Item value=\"option-one\" id=\"option-one\" />",
         "    <Label for=\"option-one\">Option One</Label>",
         "  </div>",
-        "  <div class=\"flex items-center space-x-2\">",
+        "  <div class=\"flex items-center gap-3\">",
         "    <RadioGroup.Item value=\"option-two\" id=\"option-two\" />",
         "    <Label for=\"option-two\">Option Two</Label>",
         "  </div>",
@@ -753,7 +946,9 @@
       ],
       "usage": [
         "<Select.Root type=\"single\">",
-        "  <Select.Trigger class=\"w-[180px]\"></Select.Trigger>",
+        "  <Select.Trigger class=\"w-[180px]\">",
+        "    <Select.Value placeholder=\"Select a theme\" />",
+        "  </Select.Trigger>",
         "  <Select.Content>",
         "    <Select.Item value=\"light\">Light</Select.Item>",
         "    <Select.Item value=\"dark\">Dark</Select.Item>",
@@ -971,6 +1166,25 @@
       ],
       "source": "docs-usage",
       "docPath": "docs/content/components/tooltip.md",
+      "examplePath": null
+    },
+    "trace": {
+      "description": "https://shadcn-svelte.com/docs/components/trace",
+      "import": [
+        "import * as Trace from \"$lib/components/ui/trace/index.js\";"
+      ],
+      "usage": [
+        "<Trace.Root>",
+        "  <Trace.Line>",
+        "    <Trace.Icon>",
+        "      <SearchIcon />",
+        "    </Trace.Icon>",
+        "    <Trace.Title>Searched for minimumReleaseAge</Trace.Title>",
+        "  </Trace.Line>",
+        "</Trace.Root>"
+      ],
+      "source": "docs-usage",
+      "docPath": "docs/content/components/trace.md",
       "examplePath": null
     }
   }
