@@ -109,8 +109,30 @@ describe("completion snippets", () => {
       expect(body("cni-x-new-widget")).toContain(`"#lib/ui/new-widget${suffix}"`);
       expect(body("cni-x-sidebar")).toContain(`"#lib/ui/sidebar${suffix}"`);
       expect(body("cni-x-sidebar")).toContain('"#lib/widgets/app-sidebar.svelte"');
+      expect(body("cni-toggle")).toContain('import { Toggle } from "#lib/ui/toggle"');
+      expect(body("cni-toggle-group")).toContain('import * as ToggleGroup from "#lib/ui/toggle-group"');
+      expect(body("cni-x-toggle")).toContain(`"#lib/ui/toggle${suffix}"`);
+      expect(body("cni-x-toggle-group")).toContain(`"#lib/ui/toggle-group${suffix}"`);
       expect(imports.some((item) => String(item.insertText).includes("$lib/"))).toBe(false);
     }
+  });
+
+  it("keeps alias characters literal in source and snippet syntax", async () => {
+    const staticSnippetData = await loadStaticSnippetData(process.cwd());
+    const components = '$lib/a"b\\c\nd';
+    const items = buildCompletionItems({
+      registryComponents: [],
+      preferredVersion: 5,
+      aliases: { ui: "#lib/ui", components },
+      includeIndexJs: true,
+      staticSnippetData,
+      namedImportComponents: getNamedImportComponents(staticSnippetData),
+    });
+    const sidebar = items.svelte.import.find((item) => item.filterText === "cni-x-sidebar");
+    const snippet = String(sidebar?.insertText);
+    expect(snippet).toContain("\\$lib/");
+    const source = snippet.replace(/\\([\\$}])/g, "$1");
+    expect(source).toContain(`import AppSidebar from ${JSON.stringify(components + "/app-sidebar.svelte")}`);
   });
 
   it("returns empty completion items when no static snippets are loaded", () => {

@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { resolveImportAliases } from "../completion-provider/document-config";
+import { getPackageLibTargets, resolveImportAliases } from "../completion-provider/document-config";
 import type { ComponentsConfig } from "../completion-provider/types";
 import type { Component, Components } from "./registry";
 
@@ -7,14 +7,16 @@ import type { Component, Components } from "./registry";
  * Convert a resolved UI alias (e.g. `$lib/components/ui`) into a workspace-relative
  * filesystem directory (e.g. `src/lib/components/ui`).
  *
- * Assume the standard src/lib directory for both SvelteKit alias conventions.
+ * Use the package mapping for #lib when available.
  */
-export const aliasToRelativeDir = (aliasBase: string): string => {
+export const aliasToRelativeDir = (aliasBase: string, packageLibDir = "src/lib"): string => {
   const normalized = aliasBase.trim().replace(/^\.?\/+/, "").replace(/\/+$/, "");
 
-  const libAlias = /^[$#]lib(?=\/|$)/;
-  if (libAlias.test(normalized)) {
-    return normalized.replace(libAlias, "src/lib");
+  if (/^#lib(\/|$)/.test(normalized)) {
+    return normalized.replace(/^#lib/, () => packageLibDir);
+  }
+  if (/^\$lib(\/|$)/.test(normalized)) {
+    return normalized.replace(/^\$lib/, "src/lib");
   }
 
   // Strip a leading path-alias marker (e.g. `@/components/ui` -> `components/ui`).
@@ -62,7 +64,19 @@ export const getInstalledComponents = async (
   registry: Components,
 ): Promise<InstalledComponentsResult> => {
   const config = await readComponentsConfig(baseUri);
-  const relativeDir = aliasToRelativeDir(resolveImportAliases(config).ui);
+  const targets = await getPackageLibTargets(baseUri);
+  const { ui } = resolveImportAliases(config, targets.length ? "#lib" : undefined);
+  let packageLibDir: string | undefined;
+  if (/^#lib(\/|$)/.test(ui) && targets.length) {
+    // Only scan a single, unambiguous local directory for updates.
+    const [target] = targets;
+    if (targets.length !== 1 || !target.startsWith("./") || !target.endsWith("/*")
+      || target.slice(0, -1).includes("*") || target.includes("\\") || target.split("/").includes("..")) {
+      return { uiDir: baseUri, components: [], unknown: [] };
+    }
+    packageLibDir = target.slice(2, -2) || ".";
+  }
+  const relativeDir = aliasToRelativeDir(ui, packageLibDir);
   const uiDir = vscode.Uri.joinPath(baseUri, relativeDir);
 
   const installedNames = await listSubdirectories(uiDir);

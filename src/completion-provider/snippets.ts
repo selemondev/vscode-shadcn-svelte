@@ -34,7 +34,11 @@ const toPascalCase = (value: string) => {
 const getDocBaseUrl = (version: SnippetVersion) =>
   version === 5 ? "https://next.shadcn-svelte.com/docs/components" : "https://shadcn-svelte.com/docs/components";
 
-const escapeSnippetText = (value: string) => value.replaceAll("$", "\\$");
+// Encode aliases for the JS string literal, then escape VS Code snippet syntax.
+const escapeImportAlias = (value: string) => JSON.stringify(value)
+  .slice(1, -1)
+  .replaceAll("'", "\\'")
+  .replace(/[\\$}]/g, "\\$&");
 
 const getImportPath = (
   component: string,
@@ -43,7 +47,7 @@ const getImportPath = (
   includeIndexJs: boolean,
 ) => {
   const suffix = version === 5 && includeIndexJs ? "/index.js" : "";
-  return `${escapeSnippetText(uiAliasBase)}/${component}${suffix}`;
+  return `${escapeImportAlias(uiAliasBase)}/${component}${suffix}`;
 };
 
 const rewriteImportLine = (
@@ -56,7 +60,7 @@ const rewriteImportLine = (
   return line.replace(/(["'])(?:\\?\$lib|#lib)\/components\/([^"']+)\1/, (_, quote, path: string) => {
     const importPath = path.startsWith("ui/")
       ? getImportPath(path.slice(3).replace(/\/index\.js$/, ""), version, aliases.ui, includeIndexJs)
-      : `${escapeSnippetText(aliases.components)}/${path}`;
+      : `${escapeImportAlias(aliases.components)}/${path}`;
     return `${quote}${importPath}${quote}`;
   });
 };

@@ -426,8 +426,8 @@
   },
   "Toggle Group": {
     "prefix": [
-      "shadcn-i-toggle",
-      "cni-toggle"
+      "shadcn-i-toggle-group",
+      "cni-toggle-group"
     ],
     "body": [
       "import * as ToggleGroup from \"\\$lib/components/ui/toggle-group\"",

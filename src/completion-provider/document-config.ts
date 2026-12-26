@@ -38,24 +38,21 @@ export const resolveImportAliases = (
   return { ui, components };
 };
 
-const hasImportTarget = (target: unknown): boolean => {
-  if (typeof target === "string") {
-    return target.trim().length > 0;
+const importTargets = (target: unknown): string[] => {
+  if (typeof target === "string" && target.trim()) {
+    return [target];
   }
-  return !!target && typeof target === "object" && Object.values(target).some(hasImportTarget);
+  return target && typeof target === "object" ? Object.values(target).flatMap(importTargets) : [];
 };
 
-const getPackageLibAlias = async (folder: vscode.Uri) => {
+export const getPackageLibTargets = async (folder: vscode.Uri): Promise<string[]> => {
   try {
     const content = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(folder, "package.json"));
     const pkg = JSON.parse(Buffer.from(content).toString("utf8"));
-    if (hasImportTarget(pkg?.imports?.["#lib/*"])) {
-      return "#lib";
-    }
+    return [...new Set(importTargets(pkg?.imports?.["#lib/*"]))];
   } catch {
-    // A package manifest is optional for snippet completions.
+    return [];
   }
-  return DEFAULT_LIB_ALIAS;
 };
 
 export const getIncludeIndexJsSetting = (document: vscode.TextDocument) =>
@@ -88,8 +85,8 @@ export const getImportAliasesForDocument = async (
     }
   }
 
-  const fallbackLib = configuredComponents(config) ? undefined : await getPackageLibAlias(workspaceFolder.uri);
-  return resolveImportAliases(config, fallbackLib);
+  const usePackageAlias = !configuredComponents(config) && (await getPackageLibTargets(workspaceFolder.uri)).length > 0;
+  return resolveImportAliases(config, usePackageAlias ? "#lib" : DEFAULT_LIB_ALIAS);
 };
 
 const warnInvalidComponentsConfig = (
