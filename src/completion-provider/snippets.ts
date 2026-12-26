@@ -35,10 +35,10 @@ const getDocBaseUrl = (version: SnippetVersion) =>
   version === 5 ? "https://next.shadcn-svelte.com/docs/components" : "https://shadcn-svelte.com/docs/components";
 
 // Encode aliases for the JS string literal, then escape VS Code snippet syntax.
-const escapeImportAlias = (value: string) => JSON.stringify(value)
-  .slice(1, -1)
-  .replaceAll("'", "\\'")
-  .replace(/[\\$}]/g, "\\$&");
+const escapeImportAlias = (value: string) => {
+  const literal = JSON.stringify(value).slice(1, -1).replaceAll("'", "\\'");
+  return new vscode.SnippetString().appendText(literal).value;
+};
 
 const getImportPath = (
   component: string,

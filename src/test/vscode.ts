@@ -15,7 +15,12 @@ export class Range {
 }
 
 export class SnippetString {
-  constructor(public readonly value: string) {}
+  constructor(public value = "") {}
+
+  appendText(text: string) {
+    this.value += text.replace(/[\\$}]/g, "\\$&");
+    return this;
+  }
 
   toString() {
     return this.value;
