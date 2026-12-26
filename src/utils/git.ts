@@ -1,15 +1,15 @@
-import { exec } from "node:child_process";
+import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import * as path from "node:path";
 import * as vscode from "vscode";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 export const HEAD_CONTENT_SCHEME = "shadcn-svelte-head";
 
-const runGit = async (args: string, cwd: string): Promise<string | null> => {
+const runGit = async (args: string[], cwd: string): Promise<string | null> => {
   try {
-    const { stdout } = await execAsync(`git ${args}`, { cwd, maxBuffer: 1024 * 1024 * 32 });
+    const { stdout } = await execFileAsync("git", args, { cwd, maxBuffer: 1024 * 1024 * 32 });
     return stdout;
   } catch {
     return null;
@@ -17,7 +17,7 @@ const runGit = async (args: string, cwd: string): Promise<string | null> => {
 };
 
 export const getRepoRoot = async (cwd: string): Promise<string | null> => {
-  const out = await runGit("rev-parse --show-toplevel", cwd);
+  const out = await runGit(["rev-parse", "--show-toplevel"], cwd);
   return out ? out.trim() : null;
 };
 
@@ -33,7 +33,7 @@ export const getDirtyStatus = async (cwd: string, targetDir: string): Promise<Di
     return { isRepo: false, dirty: false };
   }
 
-  const status = await runGit(`status --porcelain -- "${targetDir}"`, cwd);
+  const status = await runGit(["--literal-pathspecs", "status", "--porcelain", "--", targetDir], cwd);
   return { isRepo: true, dirty: Boolean(status && status.trim().length > 0) };
 };
 
@@ -53,7 +53,7 @@ export const getChangedFiles = async (cwd: string, targetDir: string): Promise<C
     return [];
   }
 
-  const status = await runGit(`status --porcelain -- "${targetDir}"`, cwd);
+  const status = await runGit(["--literal-pathspecs", "status", "--porcelain", "--", targetDir], cwd);
   if (!status) {
     return [];
   }
@@ -95,7 +95,7 @@ export class HeadContentProvider implements vscode.TextDocumentContentProvider {
       return "";
     }
 
-    const content = await runGit(`show "HEAD:${repoRelPath}"`, cwd);
+    const content = await runGit(["show", `HEAD:${repoRelPath}`], cwd);
     return content ?? "";
   }
 }

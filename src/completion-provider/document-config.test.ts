@@ -9,8 +9,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getIncludeIndexJsSetting,
   getSvelteSnippetScope,
-  getUiAliasBaseForDocument,
-  resolveUiAliasBase,
+  getImportAliasesForDocument,
+  resolveImportAliases,
 } from "./document-config";
 import { DEFAULT_UI_ALIAS, IMPORTS_INCLUDE_INDEX_JS_SETTING } from "./constants";
 
@@ -49,10 +49,46 @@ describe("document config helpers", () => {
   });
 
   it("resolves the UI alias from config fallbacks", () => {
-    expect(resolveUiAliasBase({ aliases: { ui: "@/ui/" } })).toBe("@/ui");
-    expect(resolveUiAliasBase({ aliases: { components: "@/components/" } })).toBe("@/components/ui");
-    expect(resolveUiAliasBase({ aliases: { lib: "@lib/" } })).toBe("@lib/components/ui");
-    expect(resolveUiAliasBase(null)).toBe(DEFAULT_UI_ALIAS);
+    expect(resolveImportAliases({ aliases: { ui: "@/ui/" } }).ui).toBe("@/ui");
+    expect(resolveImportAliases({ aliases: { components: "@/components/" } }).ui).toBe("@/components/ui");
+    expect(resolveImportAliases({ aliases: { lib: "@lib/" } }).ui).toBe("@lib/components/ui");
+    expect(resolveImportAliases(null).ui).toBe(DEFAULT_UI_ALIAS);
+  });
+
+  it("keeps explicit aliases ahead of package imports and normalizes paths", () => {
+    expect(resolveImportAliases({
+      aliases: { ui: " @/design/ ", components: "@app/widgets/", lib: "@lib" },
+    }, "#lib")).toEqual({ ui: "@/design", components: "@app/widgets" });
+    expect(resolveImportAliases({ aliases: { lib: "$lib" } }, "#lib").ui).toBe(DEFAULT_UI_ALIAS);
+    expect(resolveImportAliases({ aliases: { ui: "#lib/components/ui" } }).components).toBe("#lib/components");
+  });
+
+  it.each([
+    [undefined, { "#lib/*": "./src/lib/*" }, "#lib/components/ui"],
+    ["{invalid", { "#lib/*": "./src/lib/*" }, "#lib/components/ui"],
+    ["{}", { "#lib/*": { default: "./src/lib/*" } }, "#lib/components/ui"],
+    ['{"aliases":{"lib":"  "}}', { "#lib/*": "./src/lib/*" }, "#lib/components/ui"],
+    ['{"aliases":{"ui":"@/ui"}}', { "#lib/*": "./src/lib/*" }, "@/ui"],
+    ['{"aliases":{"components":"@/widgets"}}', { "#lib/*": "./src/lib/*" }, "@/widgets/ui"],
+    [undefined, { "#lib": "./src/lib/index.js" }, DEFAULT_UI_ALIAS],
+    [undefined, { "#lib/*": null }, DEFAULT_UI_ALIAS],
+  ] as const)("resolves workspace imports for components.json %s and imports %j", async (config, imports, expected) => {
+    vi.mocked(workspace.getWorkspaceFolder).mockReturnValue({ index: 0, name: "app", uri: Uri.file("/workspace") });
+    vi.mocked(workspace.fs.readFile).mockImplementation(async (uri) => {
+      if (uri.fsPath === "/workspace/package.json") {
+        return Buffer.from(JSON.stringify({ imports }));
+      }
+      if (uri.fsPath === "/workspace/components.json" && config !== undefined) {
+        return Buffer.from(config);
+      }
+      throw FileSystemError.FileNotFound();
+    });
+
+    const aliases = await getImportAliasesForDocument(createDocument("") as never, new Set());
+    expect(aliases.ui).toBe(expected);
+    if (expected === "@/ui") {
+      expect(aliases.components).toBe("#lib/components");
+    }
   });
 
   it("reads the includeIndexJs setting from the workspace configuration", () => {
@@ -71,7 +107,7 @@ describe("document config helpers", () => {
       Buffer.from(JSON.stringify({ aliases: { ui: "@/custom-ui/" } })),
     );
 
-    await expect(getUiAliasBaseForDocument(createDocument("") as never, new Set())).resolves.toBe("@/custom-ui");
+    await expect(getImportAliasesForDocument(createDocument("") as never, new Set())).resolves.toMatchObject({ ui: "@/custom-ui" });
     expect(window.showWarningMessage).not.toHaveBeenCalled();
   });
 
@@ -80,7 +116,7 @@ describe("document config helpers", () => {
     vi.mocked(workspace.getWorkspaceFolder).mockReturnValue(workspaceFolder as never);
     vi.mocked(workspace.fs.readFile).mockRejectedValue(FileSystemError.FileNotFound());
 
-    await expect(getUiAliasBaseForDocument(createDocument("") as never, new Set())).resolves.toBe(DEFAULT_UI_ALIAS);
+    await expect(getImportAliasesForDocument(createDocument("") as never, new Set())).resolves.toMatchObject({ ui: DEFAULT_UI_ALIAS });
     expect(window.showWarningMessage).not.toHaveBeenCalled();
   });
 
@@ -90,8 +126,8 @@ describe("document config helpers", () => {
     vi.mocked(workspace.getWorkspaceFolder).mockReturnValue(workspaceFolder as never);
     vi.mocked(workspace.fs.readFile).mockResolvedValue(Buffer.from("{invalid json"));
 
-    await expect(getUiAliasBaseForDocument(createDocument("") as never, warnings)).resolves.toBe(DEFAULT_UI_ALIAS);
-    await expect(getUiAliasBaseForDocument(createDocument("") as never, warnings)).resolves.toBe(DEFAULT_UI_ALIAS);
+    await expect(getImportAliasesForDocument(createDocument("") as never, warnings)).resolves.toMatchObject({ ui: DEFAULT_UI_ALIAS });
+    await expect(getImportAliasesForDocument(createDocument("") as never, warnings)).resolves.toMatchObject({ ui: DEFAULT_UI_ALIAS });
 
     expect(window.showWarningMessage).toHaveBeenCalledTimes(1);
   });

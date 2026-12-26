@@ -63,22 +63,6 @@
 		"snippets": [
 			{
 				"language": "javascript",
-				"path": "./src/snippets/imports-code-snippets.json"
-			},
-			{
-				"language": "typescript",
-				"path": "./src/snippets/imports-code-snippets.json"
-			},
-			{
-				"language": "javascript",
-				"path": "./src/snippets/imports-code-snippets-next.json"
-			},
-			{
-				"language": "typescript",
-				"path": "./src/snippets/imports-code-snippets-next.json"
-			},
-			{
-				"language": "javascript",
 				"path": "./src/snippets/help-code-snippets.json"
 			},
 			{

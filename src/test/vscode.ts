@@ -15,7 +15,12 @@ export class Range {
 }
 
 export class SnippetString {
-  constructor(public readonly value: string) {}
+  constructor(public value = "") {}
+
+  appendText(text: string) {
+    this.value += text.replace(/[\\$}]/g, "\\$&");
+    return this;
+  }
 
   toString() {
     return this.value;
@@ -33,6 +38,13 @@ export class MarkdownString {
 export const CompletionItemKind = {
   Snippet: 15,
 } as const;
+
+export class CompletionList {
+  constructor(
+    public readonly items: CompletionItem[],
+    public readonly isIncomplete = false,
+  ) {}
+}
 
 export class CompletionItem {
   insertText?: SnippetString;
@@ -95,7 +107,7 @@ export class FileSystemError extends Error {
 export const workspace = {
   workspaceFolders: undefined as Array<{ name: string; uri: Uri }> | undefined,
   getConfiguration: vi.fn(() => ({
-    get: vi.fn(),
+    get: vi.fn((_key: string, fallback?: unknown) => fallback),
   })),
   getWorkspaceFolder: vi.fn(),
   fs: {

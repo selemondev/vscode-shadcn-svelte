@@ -1,22 +1,58 @@
 import * as vscode from "vscode";
-import { DEFAULT_LIB_ALIAS, DEFAULT_UI_ALIAS, IMPORTS_INCLUDE_INDEX_JS_SETTING } from "./constants";
-import type { ComponentsConfig, SnippetScope } from "./types";
+import { DEFAULT_LIB_ALIAS, IMPORTS_INCLUDE_INDEX_JS_SETTING } from "./constants";
+import type { ComponentsConfig, ImportAliases, SnippetScope } from "./types";
 
-const normalizeAlias = (value: string | undefined) => value?.trim().replace(/\/+$/, "");
+const normalizeAlias = (value: unknown) => {
+  if (typeof value === "string") {
+    return value.trim().replace(/\/+$/, "") || undefined;
+  }
+};
 
-export const resolveUiAliasBase = (config: ComponentsConfig | null) => {
-  const uiAlias = normalizeAlias(config?.aliases?.ui);
-  if (uiAlias) {
-    return uiAlias;
+const configuredComponents = (config: ComponentsConfig | null) => {
+  const components = normalizeAlias(config?.aliases?.components);
+  if (components) {
+    return components;
   }
 
-  const componentsAlias = normalizeAlias(config?.aliases?.components);
-  if (componentsAlias) {
-    return `${componentsAlias}/ui`;
+  const lib = normalizeAlias(config?.aliases?.lib);
+  if (lib) {
+    return `${lib}/components`;
   }
 
-  const libAlias = normalizeAlias(config?.aliases?.lib) ?? DEFAULT_LIB_ALIAS;
-  return `${libAlias}/components/ui`;
+  // A conventional UI path also identifies the parent of app-sidebar.svelte.
+  const ui = normalizeAlias(config?.aliases?.ui);
+  if (ui?.endsWith("/components/ui")) {
+    return ui.replace(/\/ui$/, "");
+  }
+  if (ui?.startsWith("#lib/")) {
+    return "#lib/components";
+  }
+};
+
+export const resolveImportAliases = (
+  config: ComponentsConfig | null,
+  fallbackLib = DEFAULT_LIB_ALIAS,
+): ImportAliases => {
+  const components = configuredComponents(config) ?? `${fallbackLib}/components`;
+  const ui = normalizeAlias(config?.aliases?.ui) ?? `${components}/ui`;
+  return { ui, components };
+};
+
+const importTargets = (target: unknown): string[] => {
+  if (typeof target === "string" && target.trim()) {
+    return [target];
+  }
+  return target && typeof target === "object" ? Object.values(target).flatMap(importTargets) : [];
+};
+
+export const getPackageLibTargets = async (folder: vscode.Uri): Promise<string[]> => {
+  try {
+    const content = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(folder, "package.json"));
+    const pkg = JSON.parse(Buffer.from(content).toString("utf8"));
+    return [...new Set(importTargets(pkg?.imports?.["#lib/*"]))];
+  } catch {
+    return [];
+  }
 };
 
 export const getIncludeIndexJsSetting = (document: vscode.TextDocument) =>
@@ -24,7 +60,7 @@ export const getIncludeIndexJsSetting = (document: vscode.TextDocument) =>
     .getConfiguration(undefined, document.uri)
     .get<boolean>(IMPORTS_INCLUDE_INDEX_JS_SETTING, true);
 
-export const getUiAliasBaseForDocument = async (
+export const getImportAliasesForDocument = async (
   document: vscode.TextDocument,
   invalidComponentsConfigWarnings: Set<string>,
 ) => {
@@ -32,25 +68,25 @@ export const getUiAliasBaseForDocument = async (
     ?? vscode.workspace.workspaceFolders?.find((folder) => folder.uri.scheme === "file");
 
   if (!workspaceFolder) {
-    return DEFAULT_UI_ALIAS;
+    return resolveImportAliases(null);
   }
 
+  let config: ComponentsConfig | null = null;
   try {
     const configPath = vscode.Uri.joinPath(workspaceFolder.uri, "components.json");
     const configContent = await vscode.workspace.fs.readFile(configPath);
     const rawConfig = Buffer.from(configContent).toString("utf8");
-    const config = JSON.parse(rawConfig) as ComponentsConfig;
+    config = JSON.parse(rawConfig) as ComponentsConfig;
 
     invalidComponentsConfigWarnings.delete(workspaceFolder.uri.toString());
-    return resolveUiAliasBase(config);
   } catch (error) {
-    if (error instanceof vscode.FileSystemError && error.code === "FileNotFound") {
-      return DEFAULT_UI_ALIAS;
+    if (!(error instanceof vscode.FileSystemError && error.code === "FileNotFound")) {
+      warnInvalidComponentsConfig(workspaceFolder, invalidComponentsConfigWarnings);
     }
-
-    warnInvalidComponentsConfig(workspaceFolder, invalidComponentsConfigWarnings);
-    return DEFAULT_UI_ALIAS;
   }
+
+  const usePackageAlias = !configuredComponents(config) && (await getPackageLibTargets(workspaceFolder.uri)).length > 0;
+  return resolveImportAliases(config, usePackageAlias ? "#lib" : DEFAULT_LIB_ALIAS);
 };
 
 const warnInvalidComponentsConfig = (
@@ -64,7 +100,7 @@ const warnInvalidComponentsConfig = (
 
   invalidComponentsConfigWarnings.add(workspaceKey);
   void vscode.window.showWarningMessage(
-    `shadcn/svelte: Failed to parse components.json in ${workspaceFolder.name}. Falling back to ${DEFAULT_UI_ALIAS}.`,
+    `shadcn/svelte: Failed to parse components.json in ${workspaceFolder.name}. Using fallback import aliases.`,
   );
 };
 

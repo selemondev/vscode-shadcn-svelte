@@ -8,6 +8,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ### 🩹 Fixes
 
+- Use the aliases in `components.json` for Svelte 4 and 5 import snippets. Fall back to `#lib` when `package.json` maps `#lib/*`, and keep `$lib` as the default. Accepting a suggestion now replaces the full snippet prefix. ([#178](https://github.com/selemondev/vscode-shadcn-svelte/issues/178))
 - Resolve `shadcn-svelte.cwd` from an absolute path, a workspace-relative path, or `${workspaceFolder}/...`. `terminal.integrated.cwd` is no longer read.
 
 ## v1.0.0

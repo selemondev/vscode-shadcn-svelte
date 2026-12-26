@@ -7,7 +7,7 @@ import {
 import {
   getIncludeIndexJsSetting,
   getSvelteSnippetScope,
-  getUiAliasBaseForDocument,
+  getImportAliasesForDocument,
 } from "./completion-provider/document-config";
 import {
   buildCompletionItems,
@@ -88,26 +88,19 @@ export class ShadcnSnippetCompletionProvider implements vscode.CompletionItemPro
       return new vscode.CompletionList([]);
     }
 
-    const completionItemsByLanguage = await this.getCompletionItemsForDocument(document);
-
-    if (document.languageId === "html") {
-      return new vscode.CompletionList(completionItemsByLanguage.html, false);
+    const completions = await this.getCompletionItemsForDocument(document);
+    const { languageId } = document;
+    let items: vscode.CompletionItem[];
+    if (languageId === "svelte") {
+      items = completions.svelte[this.getSvelteSnippetScope(document, position, currentWord)];
+    } else if (languageId === "javascript" || languageId === "typescript" || languageId === "html") {
+      items = completions[languageId];
+    } else {
+      return new vscode.CompletionList([]);
     }
 
-    if (document.languageId === "javascript") {
-      return new vscode.CompletionList(completionItemsByLanguage.javascript, false);
-    }
-
-    if (document.languageId === "typescript") {
-      return new vscode.CompletionList(completionItemsByLanguage.typescript, false);
-    }
-
-    if (document.languageId !== "svelte") {
-      return new vscode.CompletionList([], false);
-    }
-
-    const preferredScope = this.getSvelteSnippetScope(document, position, currentWord);
-    return new vscode.CompletionList(completionItemsByLanguage.svelte[preferredScope], false);
+    // VS Code's default word range stops at hyphens. Keep the full prefix range out of the shared cache.
+    return new vscode.CompletionList(items.map((item) => ({ ...item, range })));
   }
 
   getRegistryComponents() {
@@ -141,48 +134,30 @@ export class ShadcnSnippetCompletionProvider implements vscode.CompletionItemPro
     };
   }
 
-  private buildCompletionItems(
-    registryComponents: Components,
-    preferredVersion: SnippetVersion,
-    uiAliasBase: string,
-    includeIndexJs: boolean,
-  ) {
-    return buildCompletionItems({
-      registryComponents,
-      preferredVersion,
-      uiAliasBase,
-      includeIndexJs,
-      staticSnippetData: this.staticSnippetData,
-      namedImportComponents: this.namedImportComponents,
-    });
-  }
-
   private async getCompletionItemsForDocument(document: vscode.TextDocument) {
-    const uiAliasBase = await this.getUiAliasBaseForDocument(document);
+    const aliases = await getImportAliasesForDocument(document, this.invalidComponentsConfigWarnings);
     const includeIndexJs = this.getIncludeIndexJsSetting(document);
-    const cacheKey = `${this.preferredVersion}:${uiAliasBase}:${includeIndexJs}`;
+    const cacheKey = JSON.stringify([this.preferredVersion, aliases.ui, aliases.components, includeIndexJs]);
     const cached = this.completionItemsCache.get(cacheKey);
 
     if (cached) {
       return cached;
     }
 
-    const items = this.buildCompletionItems(
-      this.registryComponents,
-      this.preferredVersion,
-      uiAliasBase,
+    const items = buildCompletionItems({
+      registryComponents: this.registryComponents,
+      preferredVersion: this.preferredVersion,
+      aliases,
       includeIndexJs,
-    );
+      staticSnippetData: this.staticSnippetData,
+      namedImportComponents: this.namedImportComponents,
+    });
     this.completionItemsCache.set(cacheKey, items);
     return items;
   }
 
   private getIncludeIndexJsSetting(document: vscode.TextDocument) {
     return getIncludeIndexJsSetting(document);
-  }
-
-  private async getUiAliasBaseForDocument(document: vscode.TextDocument) {
-    return getUiAliasBaseForDocument(document, this.invalidComponentsConfigWarnings);
   }
 
   private getSvelteSnippetScope(

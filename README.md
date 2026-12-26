@@ -70,6 +70,26 @@ Import and usage snippets are generated dynamically by the extension from the bu
 
 Use `shadcn/svelte: Reload Component List` to refresh the cached registry and snippet completions without restarting VS Code.
 
+### Import aliases
+
+Both `cni-` (Svelte 4) and `cni-x-` (Svelte 5) use the project aliases in the VS Code workspace folder that contains the file. The extension checks these paths in order and uses the first match.
+
+| Configuration | UI import base |
+| --- | --- |
+| `components.json` → `aliases.ui` | The configured UI path |
+| `components.json` → `aliases.components` | The components path plus `/ui` |
+| `components.json` → `aliases.lib` | The library path plus `/components/ui` |
+| `package.json` → `imports["#lib/*"]` | `#lib/components/ui` |
+| No matching configuration | `$lib/components/ui` |
+
+For example, in a SvelteKit 3 project with `"#lib/*": "./src/lib/*"` under `imports`, `cni-x-button` generates the following import.
+
+```ts
+import { Button } from "#lib/components/ui/button/index.js";
+```
+
+If you migrated from `$lib` to `#lib`, update any old paths in `components.json` too. An explicit `aliases.ui` takes precedence over `aliases.lib` and `package.json`.
+
 ### Import path setting
 
 For Svelte 5 import snippets, the extension includes `/index.js` by default:

@@ -44,10 +44,15 @@ export type ComponentsConfig = {
   };
 };
 
+export type ImportAliases = {
+  ui: string;
+  components: string;
+};
+
 export type BuildCompletionItemsParams = {
   registryComponents: Components;
   preferredVersion: SnippetVersion;
-  uiAliasBase: string;
+  aliases: ImportAliases;
   includeIndexJs: boolean;
   staticSnippetData?: Record<SnippetVersion, StaticSnippetIndex>;
   namedImportComponents: ReadonlySet<string>;

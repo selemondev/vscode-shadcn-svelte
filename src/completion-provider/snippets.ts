@@ -10,6 +10,7 @@ import { DEFAULT_UI_ALIAS, REGISTRY_CACHE_TTL_MS } from "./constants";
 import type {
   BuildCompletionItemsParams,
   CompletionItemsByLanguage,
+  ImportAliases,
   RegistryCache,
   RuntimeSnippet,
 } from "./types";
@@ -33,7 +34,11 @@ const toPascalCase = (value: string) => {
 const getDocBaseUrl = (version: SnippetVersion) =>
   version === 5 ? "https://next.shadcn-svelte.com/docs/components" : "https://shadcn-svelte.com/docs/components";
 
-const escapeSnippetText = (value: string) => value.replaceAll("$", "\\$");
+// Encode aliases for the JS string literal, then escape VS Code snippet syntax.
+const escapeImportAlias = (value: string) => {
+  const literal = JSON.stringify(value).slice(1, -1).replaceAll("'", "\\'");
+  return new vscode.SnippetString().appendText(literal).value;
+};
 
 const getImportPath = (
   component: string,
@@ -42,19 +47,22 @@ const getImportPath = (
   includeIndexJs: boolean,
 ) => {
   const suffix = version === 5 && includeIndexJs ? "/index.js" : "";
-  return `${escapeSnippetText(uiAliasBase)}/${component}${suffix}`;
+  return `${escapeImportAlias(uiAliasBase)}/${component}${suffix}`;
 };
 
-const rewriteUiImportLine = (line: string, uiAliasBase: string, includeIndexJs: boolean) => {
-  const match = line.match(/(["'])([^"']*\/components\/ui\/([^"']+?))(\/index\.js)?\1/);
-
-  if (!match) {
-    return line;
-  }
-
-  const [matchedImportPath, quote, , suffix] = match;
-  const importPath = `${escapeSnippetText(uiAliasBase)}/${suffix}${includeIndexJs ? "/index.js" : ""}`;
-  return line.replace(matchedImportPath, () => `${quote}${importPath}${quote}`);
+const rewriteImportLine = (
+  line: string,
+  version: SnippetVersion,
+  aliases: ImportAliases,
+  includeIndexJs: boolean,
+) => {
+  // Hand-authored templates escape $lib for VS Code. Generated templates use plain $lib.
+  return line.replace(/(["'])(?:\\?\$lib|#lib)\/components\/([^"']+)\1/, (_, quote, path: string) => {
+    const importPath = path.startsWith("ui/")
+      ? getImportPath(path.slice(3).replace(/\/index\.js$/, ""), version, aliases.ui, includeIndexJs)
+      : `${escapeImportAlias(aliases.components)}/${path}`;
+    return `${quote}${importPath}${quote}`;
+  });
 };
 
 const createImportPlaceholderBody = (
@@ -143,7 +151,7 @@ const createSnippet = (
   component: string,
   kind: "import" | "usage",
   version: SnippetVersion,
-  uiAliasBase: string,
+  aliases: ImportAliases,
   includeIndexJs: boolean,
   staticSnippets: StaticSnippetIndex,
   namedImportComponents: ReadonlySet<string>,
@@ -158,10 +166,10 @@ const createSnippet = (
     version,
     body:
       kind === "import" && staticSnippet?.body
-        ? staticSnippet.body.map((line) => rewriteUiImportLine(line, uiAliasBase, includeIndexJs))
+        ? staticSnippet.body.map((line) => rewriteImportLine(line, version, aliases, includeIndexJs))
         : staticSnippet?.body
           ?? (kind === "import"
-            ? createGenericImportBody(component, version, uiAliasBase, includeIndexJs, namedImportComponents, staticUsage)
+            ? createGenericImportBody(component, version, aliases.ui, includeIndexJs, namedImportComponents, staticUsage)
             : staticImport
               ? createGenericUsageBody(component, version, namedImportComponents, staticImport)
               : createUsagePlaceholderBody(component)),
@@ -239,7 +247,7 @@ export const getNamedImportComponents = (staticSnippetData: Record<SnippetVersio
 export const buildCompletionItems = ({
   registryComponents,
   preferredVersion,
-  uiAliasBase,
+  aliases,
   includeIndexJs,
   staticSnippetData,
   namedImportComponents,
@@ -261,7 +269,7 @@ export const buildCompletionItems = ({
           component,
           kind,
           version,
-          uiAliasBase,
+          aliases,
           includeIndexJs,
           staticSnippets,
           namedImportComponents,
