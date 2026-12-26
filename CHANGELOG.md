@@ -4,6 +4,10 @@ All notable changes to the "vscode-shadcn-svelte" extension will be documented i
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## v2.0.0
+
+[compare changes](https://github.com/selemondev/vscode-shadcn-svelte/compare/v1.1.0...v2.0.0)
+
 ## v1.1.0
 
 [compare changes](https://github.com/selemondev/vscode-shadcn-svelte/compare/v1.0.0...v1.1.0)
