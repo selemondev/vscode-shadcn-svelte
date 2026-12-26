@@ -9,6 +9,11 @@ describe("aliasToRelativeDir", () => {
     expect(aliasToRelativeDir("$lib")).toBe("src/lib");
   });
 
+  it("maps the SvelteKit 3 #lib alias to src/lib", () => {
+    expect(aliasToRelativeDir("#lib/components/ui")).toBe("src/lib/components/ui");
+    expect(aliasToRelativeDir("#library/ui")).toBe("#library/ui");
+  });
+
   it("strips other path-alias markers and trailing slashes", () => {
     expect(aliasToRelativeDir("@/components/ui/")).toBe("components/ui");
     expect(aliasToRelativeDir("./src/lib/components/ui")).toBe("src/lib/components/ui");

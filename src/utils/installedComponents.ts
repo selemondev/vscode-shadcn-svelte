@@ -1,6 +1,5 @@
 import * as vscode from "vscode";
-import { resolveUiAliasBase } from "../completion-provider/document-config";
-import { DEFAULT_LIB_ALIAS, DEFAULT_UI_ALIAS } from "../completion-provider/constants";
+import { resolveImportAliases } from "../completion-provider/document-config";
 import type { ComponentsConfig } from "../completion-provider/types";
 import type { Component, Components } from "./registry";
 
@@ -8,15 +7,14 @@ import type { Component, Components } from "./registry";
  * Convert a resolved UI alias (e.g. `$lib/components/ui`) into a workspace-relative
  * filesystem directory (e.g. `src/lib/components/ui`).
  *
- * SvelteKit maps `$lib` to `src/lib` by default; we assume that default. Aliases that
- * don't use the `$lib` convention are returned with any leading `$`/`@` marker stripped
- * so they resolve against the workspace root.
+ * Assume the standard src/lib directory for both SvelteKit alias conventions.
  */
 export const aliasToRelativeDir = (aliasBase: string): string => {
   const normalized = aliasBase.trim().replace(/^\.?\/+/, "").replace(/\/+$/, "");
 
-  if (normalized === DEFAULT_LIB_ALIAS || normalized.startsWith(`${DEFAULT_LIB_ALIAS}/`)) {
-    return normalized.replace(DEFAULT_LIB_ALIAS, "src/lib");
+  const libAlias = /^[$#]lib(?=\/|$)/;
+  if (libAlias.test(normalized)) {
+    return normalized.replace(libAlias, "src/lib");
   }
 
   // Strip a leading path-alias marker (e.g. `@/components/ui` -> `components/ui`).
@@ -64,8 +62,7 @@ export const getInstalledComponents = async (
   registry: Components,
 ): Promise<InstalledComponentsResult> => {
   const config = await readComponentsConfig(baseUri);
-  const aliasBase = config ? resolveUiAliasBase(config) : DEFAULT_UI_ALIAS;
-  const relativeDir = aliasToRelativeDir(aliasBase);
+  const relativeDir = aliasToRelativeDir(resolveImportAliases(config).ui);
   const uiDir = vscode.Uri.joinPath(baseUri, relativeDir);
 
   const installedNames = await listSubdirectories(uiDir);

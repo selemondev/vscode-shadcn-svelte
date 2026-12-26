@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCompletionItems, createEmptyItemsByLanguage, getNamedImportComponents, isRegistryCache, isStale } from "./snippets";
-import type { StaticSnippetIndex, SnippetVersion } from "../utils/snippets";
+import { loadStaticSnippetData, type StaticSnippetIndex, type SnippetVersion } from "../utils/snippets";
 import { REGISTRY_CACHE_TTL_MS } from "./constants";
 
 const createStaticSnippetData = (): Record<SnippetVersion, StaticSnippetIndex> => ({
@@ -63,7 +63,7 @@ describe("completion snippets", () => {
         { label: "input-otp" },
       ],
       preferredVersion: 5,
-      uiAliasBase: "@/custom-ui",
+      aliases: { ui: "@/custom-ui", components: "@/components" },
       includeIndexJs: false,
       staticSnippetData,
       namedImportComponents: getNamedImportComponents(staticSnippetData),
@@ -90,11 +90,34 @@ describe("completion snippets", () => {
     expect(items.typescript).toHaveLength(items.svelte.import.length);
   });
 
+  it.each([true, false])("rewrites both generations of bundled imports with includeIndexJs=%s", async (includeIndexJs) => {
+    const staticSnippetData = await loadStaticSnippetData(process.cwd());
+    const items = buildCompletionItems({
+      registryComponents: [{ label: "new-widget" }],
+      preferredVersion: 5,
+      aliases: { ui: "#lib/ui", components: "#lib/widgets" },
+      includeIndexJs,
+      staticSnippetData,
+      namedImportComponents: getNamedImportComponents(staticSnippetData),
+    });
+
+    const suffix = includeIndexJs ? "/index.js" : "";
+    for (const imports of [items.svelte.import, items.javascript, items.typescript]) {
+      const body = (prefix: string) => String(imports.find((item) => item.filterText === prefix)?.insertText);
+      expect(body("cni-button")).toContain('"#lib/ui/button"');
+      expect(body("cni-x-button")).toContain(`"#lib/ui/button${suffix}"`);
+      expect(body("cni-x-new-widget")).toContain(`"#lib/ui/new-widget${suffix}"`);
+      expect(body("cni-x-sidebar")).toContain(`"#lib/ui/sidebar${suffix}"`);
+      expect(body("cni-x-sidebar")).toContain('"#lib/widgets/app-sidebar.svelte"');
+      expect(imports.some((item) => String(item.insertText).includes("$lib/"))).toBe(false);
+    }
+  });
+
   it("returns empty completion items when no static snippets are loaded", () => {
     expect(buildCompletionItems({
       registryComponents: [{ label: "button" }],
       preferredVersion: 4,
-      uiAliasBase: "@/ui",
+      aliases: { ui: "@/ui", components: "@/components" },
       includeIndexJs: true,
       namedImportComponents: new Set(),
     })).toEqual(createEmptyItemsByLanguage());

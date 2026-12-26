@@ -34,6 +34,13 @@ export const CompletionItemKind = {
   Snippet: 15,
 } as const;
 
+export class CompletionList {
+  constructor(
+    public readonly items: CompletionItem[],
+    public readonly isIncomplete = false,
+  ) {}
+}
+
 export class CompletionItem {
   insertText?: SnippetString;
   detail?: string;
@@ -95,7 +102,7 @@ export class FileSystemError extends Error {
 export const workspace = {
   workspaceFolders: undefined as Array<{ name: string; uri: Uri }> | undefined,
   getConfiguration: vi.fn(() => ({
-    get: vi.fn(),
+    get: vi.fn((_key: string, fallback?: unknown) => fallback),
   })),
   getWorkspaceFolder: vi.fn(),
   fs: {
