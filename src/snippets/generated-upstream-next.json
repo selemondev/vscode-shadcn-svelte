@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-21T20:56:24.720Z",
-  "upstreamCommit": "bca34ee5996de4a66df8be376961b09a1d95cdb2",
+  "generatedAt": "2026-12-28T22:11:54.129Z",
+  "upstreamCommit": "664e76ca6241483bbc93c86dde2cf118e0b93f39",
   "upstreamRepository": "https://github.com/huntabyte/shadcn-svelte",
   "components": {
     "accordion": {
